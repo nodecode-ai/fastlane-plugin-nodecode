@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        ruby-version: ["3.3", "3.4"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby-version }}
+      - name: Install nodecode and fastlane gems
+        run: |
+          gem install --no-document minitest nodecode fastlane
+      - name: Run plugin tests against real fastlane
+        env:
+          NODECODE_LIVE_TEST: "1"
+        run: ruby test/run_tests.rb
+      - name: Build and install gem locally
+        run: |
+          gem build fastlane-plugin-nodecode.gemspec
+          gem install --local --no-document ./fastlane-plugin-nodecode-*.gem
+          ruby -rfastlane -rfastlane/plugin/nodecode -e '
+            raise "bad version" unless Fastlane::Nodecode::VERSION == "1.0.0"
+            puts "Loaded Fastlane #{Fastlane::VERSION} + fastlane-plugin-nodecode #{Fastlane::Nodecode::VERSION}"
+          '

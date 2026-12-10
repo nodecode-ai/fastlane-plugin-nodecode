@@ -1,0 +1,23 @@
+# frozen_string_literal: true
+
+lane :check_models do
+  models = nodecode_models
+  UI.message("Available models: #{models.map { |m| m['id'] }.join(', ')}")
+end
+
+lane :security_gate do
+  nodecode_cyber_audit(
+    base_ref: "origin/main",
+    files: ["ios/App/Info.plist", "android/app/src/main/AndroidManifest.xml"],
+    fail_on: "high",
+    output_path: "fastlane/nodecode-audit.md"
+  )
+end
+
+lane :beta_notes do
+  nodecode_release_notes(
+    max_chars: 500,
+    set_fl_changelog: true,
+    output_path: "fastlane/release-notes.txt"
+  )
+end
